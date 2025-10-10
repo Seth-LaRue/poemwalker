@@ -1,13 +1,16 @@
 
 #main function requested from app
 word_transfer <- function(word,
+                          words_list,
                           #for filters
                           filter_method = c('anti_letter_position','nchar'),
                           nchars = 2,
-                          anti_position = 1,
+                          match_position = 1,
+                          
                           #for scores
                           score_method ="reverse_alphabet",
                           matrix = NULL){
+  print('start of transfer function')
   #per word transfer
   #for(word in passage){
     #filter for skipping certain words?
@@ -23,7 +26,7 @@ word_transfer <- function(word,
       word_list = temp_list, 
       word_vector = word_as_list,
       methods = filter_method,
-      match_position = match_position,
+      match_letter_position = match_position,
       nchars_low = nchar(word) - nchars,
       nchars_high = nchar(word) + nchars
     )
@@ -35,7 +38,7 @@ word_transfer <- function(word,
                                       word = word, 
                                       score_method = score_method,
                                       matrix = matrix)
-    #browser()
+    browser()
     selection_words <- temp_list[selection_list <= min(unlist(selection_list))+5]
     selection_words <- selection_words[1:min(10, length(selection_words))]
     ret <- paste0(selection_words, collapse = ".")
@@ -58,9 +61,10 @@ dictionary_filter_options <- function(
     word_list = temp_list,
     word_vector = c("t","e","m","p"),
     methods = c("letter_position","anti_letter_position","nchar"),#"parts_of_speech",""),
-    match_position = 1,
+    match_letter_position = 1,
     nchars_low = 0,
     nchars_high = 10){
+  #browser()
   ret <- c(rep(TRUE, length(word_list)))
   #no letters match
   if("anti_letter_position" %in% methods){
@@ -80,7 +84,7 @@ dictionary_filter_options <- function(
   if("nchar" %in% methods){
     ret <- ret & (nchar(word_list) >= nchars_low & nchar(word_list) <= nchars_high)
   }
-  
+  return(ret)
 }
 
 #word transfering functions
@@ -98,7 +102,8 @@ word_transfer_scores <- function(word_list = temp_list,
   }
   
   if(score_method == "forward_rolling"){
-    
+    selection_list <- lapply(word_list, function(x) alphabet_assignment(x, word, alphabet_matrix))
+    selection_list <= roll_width
   }
   
   return(selection_list)
@@ -129,6 +134,50 @@ rolling_assignment <- function(word1, word2,matrix){
   } 
   return(ret)
 }
+
+#wordnet stuff
+# library(wordnet)
+# library(rJava)
+# wordnet::setdict('WNdb-3.0/dict')
+# 
+# # Function to parse WordNet data files
+# read_wordnet_file <- function(file_path) {
+#   # Open the file for reading
+#   lines <- readLines(file_path, warn = FALSE)
+#   
+#   # Filter out comments (lines starting with a space or '#')
+#   data_lines <- lines[!grepl("^[ ]*#", lines)]
+#   browser()
+#   # Parse each line into a structured format
+#   parsed_data <- lapply(data_lines, function(line) {
+#     # Split the line into fields based on spaces
+#     fields <- strsplit(line, " ")[[1]]
+#     
+#     # Return the fields as a list
+#     list(
+#       synset_offset = fields[1],  # Synset offset
+#       lex_filenum = fields[2],   # Lexical file number
+#       pos = fields[3],           # Part of speech
+#       word_count = as.integer(fields[4]),  # Word count
+#       words = fields[5:(4 + as.integer(fields[4]))],  # Words in the synset
+#       pointer_count = as.integer(fields[5 + as.integer(fields[4])]),  # Pointer count
+#       pointers = fields[(6 + as.integer(fields[4])):length(fields)]  # Pointers
+#     )
+#   })
+#   
+#   return(parsed_data)
+# }
+# 
+# # Example usage
+# # Replace 'path_to_wordnet_dict' with the actual path to your WordNet dictionary files
+# wordnet_dir <- "WNdb-3.0/dict"
+# noun_file <- file.path(wordnet_dir, "data.noun")
+# 
+# # Read and parse the noun data file
+# noun_data <- read_wordnet_file(noun_file)
+# 
+# # Print the first few entries
+# print(noun_data[1:5])
 # reverse_alphabet_assignment <- function(word1, word2){
 #   w1 <- strsplit(word1,"")[[1]]
 #   w2 <- strsplit(word2,"")[[1]]

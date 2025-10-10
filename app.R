@@ -145,14 +145,18 @@ server <- function(input, output, session) {
       input$raw_text
     }
   })
+  
   suggestion_list <- reactiveValues("df" = data.frame())
   
-  observeEvent(input$initiate_transfer, { #this could be changed to an observe event . . . 
+  observeEvent(paste0(input$initiate_transfer,input$clicked_word), { #this could be changed to an observe event . . . 
        txt <- full_text()
+       for(char in c("!","@","#","$","%","^","&","*","(",")",""))
+       txt <- gsub("[^A-Za-z]", "", txt)
        words <- strsplit(txt, "\\s+")[[1]] |> tolower()
        #browser()
        df<-data.frame(orig_word = words)
        df$new_words <- sapply(df$orig_word, function(x) word_transfer(word = x,
+                                                                      words_list = words_list,
                                                                       filter_method = input$filter.method,
                                                                       nchars = input$filter.ncharacters,
                                                                       match_position = input$filter.letter_position_position,
@@ -190,7 +194,7 @@ server <- function(input, output, session) {
     click <- input$clicked_word
     i    <- click$index
     w    <- click$text |> tolower()
-    
+    #browser()
     suggestions <-  strsplit(suggestion_list$df[i, "new_words"][[1]],"\\.")[[1]]
     showModal(modalDialog(
       title = paste0("Replace “", w, "”?"),
